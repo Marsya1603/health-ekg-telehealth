@@ -6,17 +6,17 @@ sesuai PRD: ESP32 + Olimex SHIELD-EKG-EMG → MQTT over TCP/IP → Worker Python
 
 **Bahasa antarmuka:** Indonesia · **Deployment:** server fisik Ubuntu ·
 **Framework:** Laravel 12 (PHP 8.2+) ·
-**Prinsip:** tanpa data demo/dummy/simulasi — semua angka dari sumber aktual;
+**Prinsip:**
 keadaan kosong ditampilkan apa adanya.
 
-## Empat Role
+## Tiga Role
 
 | Role | Fokus | Menu utama |
 |------|-------|-----------|
 | Admin Puskesmas | Administrasi | Dashboard, pasien, dokter, pengguna, perangkat, sesi, riwayat EKG, laporan |
 | Dokter | Pemantauan klinis | Dashboard, pasien saya, monitoring EKG live, riwayat, catatan |
 | Pasien | Informasi mandiri | Dashboard, EKG saya, riwayat, info perangkat |
-| Network Engineer | Infrastruktur & QoS | NOC dashboard, connectivity, MQTT, QoS, payload analysis, ASCON-128, server health, logs, events |
+
 
 Hak akses diterapkan di **backend** (middleware role + filter query per
 controller), bukan sekadar menyembunyikan menu. Semua tindakan sensitif
@@ -83,3 +83,36 @@ Lalu (opsional saat uji): scheduler + Mosquitto + worker Python
 - Header MQTT/TCP/IP/TLS tidak diukur di server — observasi lapisan itu
   memerlukan Wireshark di jaringan perangkat; ukuran lapisan aplikasi terukur penuh.
 - Real-time memakai polling API (sesuai opsi PRD); WebSocket dapat ditambah nanti.
+
+# Telehealth EKG
+
+**Sistem Telehealth EKG Berbasis Sensor Olimex Menggunakan Algoritma Kriptografi Ringan ASCON-128**
+
+Proyek ini bertujuan membangun sistem pemantauan aktivitas jantung secara jarak jauh menggunakan sensor EKG Olimex dan ESP32. Data EKG dikirimkan ke server untuk diproses, disimpan, dan ditampilkan melalui dashboard web secara real-time.
+
+## Teknologi
+- Olimex SHIELD-EKG-EMG
+- ESP32
+- MQTT / TCP/IP
+- Laravel REST API
+- MySQL
+- Ubuntu Server, Nginx
+- ASCON-128
+- Cloudflare Tunnel
+
+## Tim dan Pembagian Tugas
+
+| Nama Anggota | Domain Utama | Rincian Tanggung Jawab (Scope) |
+|---|---|---|
+| Doni Alamsyah | Monitoring & Data Acquisition (Pemantauan & Akuisisi) | Bertanggung jawab pada akuisisi sinyal EKG menggunakan sensor Olimex dan ESP32, serta pengembangan Dashboard Web Telehealth (UI/UX) agar dokter dapat memantau grafik EKG dan BPM secara real-time. |
+| Muhammad Marsya Nazmul Hakim | System Architecture & Infrastructure (Arsitektur & Infrastruktur) | Bertanggung jawab pada perancangan topologi jaringan Edge-to-Cloud, penyediaan Virtual Private Server (VPS), pembuatan REST API menggunakan Laravel, dan manajemen database MySQL untuk rekam medis historis. |
+| Rafi Zinedine Rahman | Network Security & QoS Analysis (Keamanan & Analisis Performa) | Bertanggung jawab pada konfigurasi MQTT Broker, implementasi enkripsi jalur transmisi (MQTTS) dan eksperimen Payload (E2EE), serta analisis Quality of Service (Delay, Packet Loss, dan Overhead) menggunakan Wireshark. |
+
+## Dokumentasi
+
+Repository ini berisi dokumentasi konfigurasi server, deployment Laravel, pengelolaan database, REST API, monitoring, dan infrastruktur sistem Telehealth EKG.
+
+## Repository
+
+Dikembangkan sebagai proyek akademik mahasiswa Politeknik Negeri Jakarta.
+
