@@ -1,0 +1,358 @@
+diff --git a/config/healthekg.php b/config/healthekg.php
+index 1e73dba..ad4285c 100644
+--- a/config/healthekg.php
++++ b/config/healthekg.php
+@@ -61,4 +61,9 @@ return [
+ 
+     'password_min_length' => 10,
+ 
++    // Penguatan total rantai analog Olimex SHIELD-EKG-EMG (untuk konversi
++    // ADC → mV di grafik). Verifikasi dari manual/skematik Olimex atau
++    // kalibrasi; hanya memengaruhi skala mV, bukan bentuk gelombang.
++    'ecg_gain' => (float) env('HEALTHEKG_ECG_GAIN', 205),
++
+ ];
+diff --git a/resources/views/partials/ecg-view.blade.php b/resources/views/partials/ecg-view.blade.php
+index 48ec6ec..4e1bfb6 100644
+--- a/resources/views/partials/ecg-view.blade.php
++++ b/resources/views/partials/ecg-view.blade.php
+@@ -146,7 +146,7 @@
+             // tidak berubah. Kalibrasi ulang dengan alat lab? Ganti HANYA
+             // angka di bawah ini (modul AD8232 penguatan 100× → tulis 100).
+             const HEKG_ADC_VREF_MV = 5000;   // Arduino Uno, AREF default = 5 V
+-            const HEKG_GAIN = 205;           // TODO verifikasi penguatan Olimex
++            const HEKG_GAIN = {{ (float) config('healthekg.ecg_gain', 205) }}; // config/healthekg.php → HEALTHEKG_ECG_GAIN
+             const HEKG_MV_PER_UNIT = HEKG_ADC_VREF_MV / 1023 / HEKG_GAIN;
+             // CATATAN: saringan monitoring di bawah SUDAH membuang garis dasar
+             // (garis tengah 512), jadi hasil saringan cukup dikalikan faktor
+@@ -160,7 +160,8 @@
+             //      biquad tidak — makanya dipilih biquad);
+             //   2) rata-rata bergeser 0,4 dtk → membuang garis dasar yang
+             //      merayap (napas/gerak pasien), garis 0 mV tetap stabil;
+-            //   3) rata-rata bergeser 12 ms → penghalus ringan ±40 Hz.
++            //   3) low-pass Butterworth orde-2 40 Hz → buang derau frekuensi tinggi
++            //      tanpa menumpulkan QRS (energi QRS sebagian besar < 40 Hz).
+             // Koefisien dihitung dari sampling_rate LABEL perangkat (firmware
+             // tahu sendiri jadwal sampling-nya) — BUKAN dari jitter kecepatan
+             // kiriman, supaya nok 50 Hz tidak melenceng saat WiFi bulat-bulet.
+@@ -168,16 +169,24 @@
+             // tidak pernah diubah.
+             const HEKG_FILTER = (function () {
+                 let stepMs = 4;                // ms per sampel (awal: label 250 Hz)
+-                let q2 = [], q3 = [];          // buffer tingkat 2 & 3
+-                let j2 = 0, j3 = 0;            // jumlah berjalan (hemat CPU)
+-                let n2 = 100, n3 = 3;          // ukuran jendela @ 250 Hz
++                let q2 = [];                   // buffer tingkat 2
++                let j2 = 0;                    // jumlah berjalan (hemat CPU)
++                let n2 = 100;                  // ukuran jendela @ 250 Hz
++                // koefisien low-pass 40 Hz (RBJ, Q = 0,707) — tingkat 3
++                let l0 = 1, l1 = 0, l2 = 0, m1 = 0, m2 = 0;
++                let lx1 = 0, lx2 = 0, ly1 = 0, ly2 = 0;
++                let lpSiap = false;
+                 // koefisien biquad notch (rumus standar RBJ, Q=6 → lebar ±8 Hz)
+                 let c0 = 1, c1 = 0, c2 = 0, d1 = 0, d2 = 0;
+                 let x1 = 0, x2 = 0, y1 = 0, y2 = 0; // riwayat sinyal tingkat 1
+                 function ukuran() {
+                     n2 = Math.max(8, Math.round(400 / stepMs)); // 0,4 dtk → rayap
+-                    n3 = Math.max(1, Math.round(12 / stepMs));  // 12 ms → halus
+                     const fs = 1000 / stepMs;
++                    const wl = 2 * Math.PI * Math.min(40, fs * 0.45) / fs;
++                    const cl = Math.cos(wl), al = Math.sin(wl) / (2 * 0.7071);
++                    const nl = 1 + al;
++                    l0 = (1 - cl) / 2 / nl; l1 = (1 - cl) / nl; l2 = l0;
++                    m1 = -2 * cl / nl; m2 = (1 - al) / nl;
+                     const w0 = 2 * Math.PI * 50 / fs;
+                     const cosw = Math.cos(w0);
+                     const alpha = Math.sin(w0) / 12; // Q = 6
+@@ -199,13 +208,14 @@
+                     q2.push(r1); j2 += r1;
+                     while (q2.length > n2) j2 -= q2.shift();
+                     const hp = r1 - j2 / q2.length;
+-                    // tingkat 3: penghalus ringan
+-                    q3.push(hp); j3 += hp;
+-                    while (q3.length > n3) j3 -= q3.shift();
+-                    return j3 / q3.length;
++                    // tingkat 3: low-pass 40 Hz (state diisi nilai awal → tanpa lonjakan)
++                    if (!lpSiap) { lx1 = lx2 = ly1 = ly2 = hp; lpSiap = true; }
++                    const lp = l0 * hp + l1 * lx1 + l2 * lx2 - m1 * ly1 - m2 * ly2;
++                    lx2 = lx1; lx1 = hp; ly2 = ly1; ly1 = lp;
++                    return lp;
+                 }
+                 function reset() {
+-                    q2 = []; q3 = []; j2 = 0; j3 = 0;
++                    q2 = []; j2 = 0; lpSiap = false;
+                     x1 = 0; x2 = 0; y1 = 0; y2 = 0;
+                 }
+                 function setStep(ms) {
+@@ -215,38 +225,51 @@
+                 return { push: push, reset: reset, setStep: setStep };
+             })();
+ 
+-            // === JAM SAMPEL (FIX) ===
+-            // Dulu pace "diukur" dari jarak kedatangan paket ÷ isi paket.
+-            // Karena paket sering hilang/berdempetan, estimasi itu melar
+-            // (mis. 300 ms ÷ 25 = 12 ms/sampel) → 1500 titik terbentang
+-            // ±18–20 detik dan titik terlihat jarang. Sekarang setiap sampel
+-            // tepat 1000/sampling_rate ms (4 ms @250 Hz) dan sumbu waktu
+-            // dilanjutkan dari titik terakhir. Bila jam grafik melenceng
+-            // > 1,5 dtk dari jam dinding (perangkat sempat putus), jam
+-            // di-reset ke "sekarang" dan disisipkan celah (null).
+-            const HEKG_CLOCK = (function () {
+-                const MAX_DRIFT_MS = 1500;
+-                function mulai(ds, jumlah, stepMs) {
+-                    const nowMs = Date.now();
+-                    const anchor = nowMs - (jumlah - 1) * stepMs;
+-                    const last = ds.data.length ? ds.data[ds.data.length - 1].x : 0;
+-                    if (last > 0) {
+-                        const lanjut = last + stepMs;
+-                        if (Math.abs(lanjut - anchor) <= MAX_DRIFT_MS) return lanjut;
+-                        sisipkanCelah(ds, Math.max(last + stepMs, anchor - stepMs));
++            // === JAM SAMPEL + JITTER BUFFER (FIX v2) ===
++            // Setiap sampel diberi waktu tepat 1000/sampling_rate ms (4 ms
++            // @250 Hz), dilanjutkan dari sampel sebelumnya. Sampel TIDAK
++            // langsung digambar: masuk antrean lalu "diputar" dengan tunda
++            // HEKG_DELAY_MS, sehingga paket yang datang berdempetan/terlambat
++            // (jitter jaringan ±200–300 ms) tetap tergambar mulus dan kertas
++            // bergulir rata — tidak ada lagi potongan datar 0 mV palsu.
++            // Bila jam melenceng > 2 dtk dari jam dinding (perangkat sempat
++            // putus), jam di-reset dan disisipkan celah (null).
++            const HEKG_DELAY_MS = 700;
++            const HEKG_WINDOW_MS = 6000;  // lebar kertas: 6 detik
++            const antrean = [];           // sampel {x, y} menunggu giliran digambar
++            const HEKG_JADWAL = (function () {
++                const MAX_DRIFT_MS = 2000;
++                let berikut = 0;
++                let putus = false;
++                function mulai(jumlah, stepMs) {
++                    const anchor = Date.now() - (jumlah - 1) * stepMs;
++                    let start;
++                    if (berikut > 0 && Math.abs(berikut - anchor) <= MAX_DRIFT_MS) {
++                        start = berikut;
++                        if (putus) sisipkanCelah(start - stepMs / 2);
++                    } else {
++                        if (berikut > 0) sisipkanCelah(Math.max(berikut, anchor - stepMs));
++                        start = Math.max(anchor, berikut + stepMs);
+                     }
+-                    return Math.max(anchor, last + 2 * stepMs);
++                    putus = false;
++                    berikut = start + jumlah * stepMs;
++                    return start;
+                 }
+-                return { mulai: mulai };
++                return {
++                    mulai: mulai,
++                    tandaiPutus: function () { putus = true; },
++                    majukan: function (x) { if (x > berikut) berikut = x; },
++                };
+             })();
+ 
+             // Celah pada garis: Chart.js memutus garis di titik y=null
+-            // (spanGaps:false) — tidak ada lagi garis diagonal panjang yang
+-            // "menjembatani" data yang hilang.
+-            function sisipkanCelah(ds, x) {
+-                const n = ds.data.length;
+-                if (n && ds.data[n - 1].y === null) return;
+-                ds.data.push({ x: x, y: null });
++            // (spanGaps:false) — data hilang/lead-off tidak disambung garis.
++            function sisipkanCelah(x) {
++                const ds = chart && chart.data ? chart.data.datasets[0] : null;
++                const last = antrean.length ? antrean[antrean.length - 1]
++                    : (ds && ds.data.length ? ds.data[ds.data.length - 1] : null);
++                if (last && last.y === null) return;
++                antrean.push({ x: x, y: null });
+                 HEKG_FILTER.reset();
+             }
+ 
+@@ -286,6 +309,7 @@
+                 for (let i = 0; i < n; i++) {
+                     ds.data[i].x = nowMs - ((n - i) * stepMs);
+                 }
++                HEKG_JADWAL.majukan(nowMs);
+             })();
+ 
+             // Override chart config
+@@ -540,64 +564,102 @@
+             // persis perilaku alat rumah sakit — sehingga tinggi gelombang
+             // antar detak selalu bisa dibandingkan dan hitungan kotak dokter
+             // tidak berubah-ubah.
++            // === SKALA Y OTOMATIS, TETAP STABIL (FIX v2) ===
++            // Dulu dikunci −2…+3 mV sehingga R-peak terpotong. Sekarang rentang
++            // mengikuti persentil 0,5–99,5 % sinyal 6 detik terakhir, dibulatkan
++            // ke kelipatan kotak besar (0,5/1/2/5/10 mV). Melebar SEKETIKA bila
++            // sinyal membesar, menyempit hanya bila 5 detik berturut-turut jauh
++            // lebih kecil — kertas tidak "bernapas" tiap frame.
++            const HEKG_SKALA = { min: -2, max: 3, step: 0.5, kecil: 0, terakhir: 0 };
+             function segarkanSkalaY() {
+                 if (!chart || !chart.options || !chart.options.scales || !chart.options.scales.y) return;
+-                chart.options.scales.y.min = -2;
+-                chart.options.scales.y.max = 3;
+-                chart.HEKG_yMajor = 0.5; // 1 kotak besar = 0,5 mV → 1 kotak kecil = 0,1 mV
++                const cur = HEKG_SKALA;
++                const nowMs = Date.now();
++                if (nowMs - cur.terakhir >= 1000) {
++                    cur.terakhir = nowMs;
++                    const ds = chart.data.datasets[0];
++                    const batas = nowMs - HEKG_DELAY_MS - HEKG_WINDOW_MS;
++                    const ys = [];
++                    for (const p of ds.data) if (p.y !== null && p.x >= batas) ys.push(p.y);
++                    if (ys.length >= 50) {
++                        ys.sort((a, b) => a - b);
++                        const lo = Math.min(ys[Math.floor(ys.length * 0.005)], -0.5);
++                        const hi = Math.max(ys[Math.ceil(ys.length * 0.995) - 1], 0.5);
++                        const step = [0.5, 1, 2, 5, 10, 20].find((st) => (hi - lo) / st <= 10) || 20;
++                        const min = Math.floor(lo / step) * step;
++                        const max = Math.ceil(hi / step) * step;
++                        const melebar = min < cur.min || max > cur.max;
++                        const menyempit = (max - min) < 0.6 * (cur.max - cur.min);
++                        let baruMin = null, baruMax = null;
++                        if (melebar) {
++                            baruMin = Math.min(cur.min, min); baruMax = Math.max(cur.max, max);
++                            cur.kecil = 0;
++                        } else if (menyempit) {
++                            if (++cur.kecil >= 5) { baruMin = min; baruMax = max; cur.kecil = 0; }
++                        } else {
++                            cur.kecil = 0;
++                        }
++                        if (baruMin !== null) {
++                            cur.step = [0.5, 1, 2, 5, 10, 20].find((st) => (baruMax - baruMin) / st <= 10) || 20;
++                            cur.min = Math.floor(baruMin / cur.step) * cur.step;
++                            cur.max = Math.ceil(baruMax / cur.step) * cur.step;
++                        }
++                    }
++                }
++                chart.options.scales.y.min = cur.min;
++                chart.options.scales.y.max = cur.max;
++                chart.HEKG_yMajor = cur.step;
+             }
+ 
++            // Buang titik yang sudah keluar dari jendela kertas.
+             function trimChart() {
+                 if (!chart || !chart.data || !chart.data.datasets || !chart.data.datasets[0]) return;
+                 const ds = chart.data.datasets[0];
+-                while (ds.data.length > MAX_POINTS) ds.data.shift();
+-                if (chart.data.labels && chart.data.labels.length > MAX_POINTS) {
+-                    chart.data.labels.shift();
+-                }
+-                segarkanSkalaY(); // skala Y stabil — diperbarui pelan, tidak per frame
++                const batas = Date.now() - HEKG_DELAY_MS - HEKG_WINDOW_MS - 1000;
++                let buang = 0;
++                while (buang < ds.data.length && ds.data[buang].x < batas) buang++;
++                if (buang) ds.data.splice(0, buang);
++                while (ds.data.length > MAX_POINTS * 2) ds.data.shift(); // pengaman
++                segarkanSkalaY();
+             }
+             trimChart();
+             chart.update('none');
+ 
+-            // === FLATLINE — "kertas tetap berjalan, garisnya lurus" ===
+-            // Saat perangkat TIDAK TERHUBUNG (terdaftar & aktif, tetapi sedang
+-            // tidak mengirim data), grafik tidak lagi membeku: ia terus
+-            // bergulir seperti kertas EKG di mesin rumah sakit, namun isinya
+-            // garis lurus datar. Begitu perangkat mengirim data lagi, bentuk
+-            // EKG normal berlanjut otomatis tanpa refresh.
+-            // TIDAK berlaku saat perangkat dinonaktifkan admin — kondisi itu
+-            // tetap menghentikan grafik sepenuhnya (perilaku lama).
+-            function pushFlatline() {
+-                if (!chart || !chart.data || !chart.data.datasets || !chart.data.datasets[0]) return;
++            // === PEMUTAR KERTAS (25 fps) ===
++            // Memindahkan sampel dari antrean ke grafik sesuai jam putar
++            // (sekarang − HEKG_DELAY_MS) dan menggeser sumbu-X dengan rata.
++            // FLATLINE: bila > 1,5 dtk tanpa paket segar (perangkat terdaftar
++            // tapi tidak mengirim), kertas tetap berjalan dengan garis datar
++            // 0 mV — sekarang terpisah celah dari sinyal asli, dan tidak pernah
++            // muncul hanya karena paket sedikit terlambat.
++            function putarKertas() {
++                if (stopped || !chart || !chart.data || !chart.data.datasets[0]) return;
+                 const ds = chart.data.datasets[0];
+-                // Datar di ketinggian nilai terakhir; bila belum ada data
+-                // sama sekali, mulai dari 0.
+-                // Garis datar di 0 mV (baseline), bukan nilai terakhir.
+-                const stepMs = 4;
+-                const count = Math.max(1, Math.round(100 / stepMs)); // ±100 ms kertas per siklus
+-                const nowMs = Date.now();
+-                const last = ds.data.length ? ds.data[ds.data.length - 1].x : 0;
+-                // FIX: x HARUS naik terus. Dulu flatline memakai jam dinding
+-                // sementara data live memakai jam estimasi → titik bisa
+-                // "mundur" dan Chart.js menggambar garis diagonal bolak-balik.
+-                const start = Math.max(last + stepMs, nowMs - count * stepMs);
+-                for (let i = 0; i < count; i++) {
+-                    ds.data.push({ x: start + i * stepMs, y: 0 });
++                const tPutar = Date.now() - HEKG_DELAY_MS;
++
++                while (antrean.length && antrean[0].x <= tPutar) ds.data.push(antrean.shift());
++
++                if (!antrean.length && lastDataAt && Date.now() - lastDataAt > 1500) {
++                    const last = ds.data.length ? ds.data[ds.data.length - 1] : null;
++                    let x = last ? last.x + 4 : tPutar - 100;
++                    if (last && last.y !== null && last.y !== 0) {
++                        ds.data.push({ x: x, y: null });
++                        x += 4;
++                    }
++                    for (; x <= tPutar; x += 4) ds.data.push({ x: x, y: 0 });
++                    HEKG_JADWAL.majukan(x);
++                    HEKG_FILTER.reset();
++                }
++
++                if (chart.options && chart.options.scales && chart.options.scales.x) {
++                    chart.options.scales.x.min = tPutar - HEKG_WINDOW_MS;
++                    chart.options.scales.x.max = tPutar;
+                 }
+-                HEKG_FILTER.reset();
+                 trimChart();
+                 chart.update('none');
+             }
+-
+-            // Mesin flatline: tiap 100 ms cek — kalau polling masih hidup
+-            // (perangkat aktif, bukan dinonaktifkan admin) tetapi sudah lebih
+-            // dari 400 ms tanpa paket segar → gambar segmen garis datar.
+             if (deviceActive && deviceCode) {
+-                setInterval(function () {
+-                    if (stopped || busy) return;
+-                    if (Date.now() - lastDataAt < 400) return;
+-                    pushFlatline();
+-                }, 100);
++                setInterval(putarKertas, 40);
+             }
+ 
+             if (!deviceActive) {
+@@ -687,15 +749,15 @@
+                             if (!batch.length) return;
+ 
+                             // Paket hilang (seq meloncat) → putus garis, jangan disambung.
+-                            if (p.seq && lastSeq && p.seq !== lastSeq + 1 && ds.data.length) {
+-                                sisipkanCelah(ds, ds.data[ds.data.length - 1].x + 4);
++                            if (p.seq && lastSeq && p.seq !== lastSeq + 1) {
++                                HEKG_JADWAL.tandaiPutus();
+                             }
+                             if (p.seq) lastSeq = p.seq;
+ 
+                             const rate = Number(p.sampling_rate) || 250;
+                             const stepMs = 1000 / rate;
+                             HEKG_FILTER.setStep(stepMs);
+-                            const startMs = HEKG_CLOCK.mulai(ds, batch.length, stepMs);
++                            const startMs = HEKG_JADWAL.mulai(batch.length, stepMs);
+ 
+                             batch.forEach((val, idx) => {
+                                 const x = startMs + idx * stepMs;
+@@ -704,18 +766,17 @@
+                                 // Dulu 0 ikut disaring & dikali faktor → loncat
+                                 // (0 − 512) × 0,0157 ≈ −8 mV.
+                                 if (p.lead_off === true || !Number.isFinite(angka) || angka <= 0) {
+-                                    sisipkanCelah(ds, x);
++                                    sisipkanCelah(x);
+                                     return;
+                                 }
+-                                ds.data.push({ x: x, y: HEKG_FILTER.push(angka) * HEKG_MV_PER_UNIT });
++                                antrean.push({ x: x, y: HEKG_FILTER.push(angka) * HEKG_MV_PER_UNIT });
+                             });
+                             digambar += batch.length;
+                             totalPackets++;
+                         });
+ 
+                         if (digambar > 0) {
+-                            trimChart();
+-                            chart.update('none');
++                            // Penggambaran dilakukan oleh putarKertas() (jitter buffer).
+                             lastDataAt = Date.now(); // data segar → flatline otomatis berhenti
+ 
+                             totalSamples += digambar;
