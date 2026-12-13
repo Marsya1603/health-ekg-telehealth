@@ -1,0 +1,82 @@
+
+================= QoS 1 (Rumah, 00.00) =================
+    Metode Jumlah_frame Durasi_s Total_byte Delay_ms Jitter_ms Throughput_kbps
+ Plaintext         2995   178.25    1338100   59.537   107.461          60.054
+       WSS        13472   179.70    5933891   13.340    14.250         264.168
+ WSS+ASCON        10456   178.95    4906926   17.116    18.054         219.369
+
+================= QoS 2 (Ruang riset, 14.00) =================
+    Metode Jumlah_frame Durasi_s Total_byte Delay_ms Jitter_ms Throughput_kbps
+ Plaintext         1504   178.83     552376  118.980   217.288          24.711
+       WSS         2166   178.93     724691   82.648    54.887          32.401
+ WSS+ASCON         4948   178.94    2941044   36.170    36.087         131.491
+
+================= QoS 3 (Perpustakaan, 16.00) =================
+    Metode Jumlah_frame Durasi_s Total_byte Delay_ms Jitter_ms Throughput_kbps
+ Plaintext          743   178.75     324216  240.897   115.025          14.511
+       WSS         4927   178.96    1460569   36.330    44.989          65.291
+ WSS+ASCON         7360   178.98    3285750   24.322    23.471         146.862
+
+================= QoS 4 (Poliklinik, 13.00) =================
+    Metode Jumlah_frame Durasi_s Total_byte Delay_ms Jitter_ms Throughput_kbps
+ Plaintext          828   178.75     376883  216.145   102.712          16.867
+       WSS         7300   178.95    3081161   24.518    29.162         137.741
+ WSS+ASCON         9291   178.99    4369141   19.267    21.398         195.284
+
+
+================ RINGKASAN P-VALUE ================
+                        Sesi         Parameter Normal  Levene   ANOVA Kruskal    Uji_dipakai         Kesimpulan
+        QoS 1 (Rumah, 00.00)        Delay (ms)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+        QoS 1 (Rumah, 00.00)       Jitter (ms)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+        QoS 1 (Rumah, 00.00) Throughput (kbps)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+  QoS 2 (Ruang riset, 14.00)        Delay (ms)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+  QoS 2 (Ruang riset, 14.00)       Jitter (ms)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+  QoS 2 (Ruang riset, 14.00) Throughput (kbps)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+ QoS 3 (Perpustakaan, 16.00)        Delay (ms)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+ QoS 3 (Perpustakaan, 16.00)       Jitter (ms)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+ QoS 3 (Perpustakaan, 16.00) Throughput (kbps)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+   QoS 4 (Poliklinik, 13.00)        Delay (ms)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+   QoS 4 (Poliklinik, 13.00)       Jitter (ms)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+   QoS 4 (Poliklinik, 13.00) Throughput (kbps)  Tidak < 0.001 < 0.001 < 0.001 Kruskal-Wallis Berbeda signifikan
+
+================ POST-HOC (p, Bonferroni/Tukey) ================
+                        Sesi         Parameter         Uji_posthoc            Pasangan p_value Signifikan
+        QoS 1 (Rumah, 00.00)        Delay (ms) Wilcoxon Bonferroni       WSS-Plaintext < 0.001         Ya
+        QoS 1 (Rumah, 00.00)        Delay (ms) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+        QoS 1 (Rumah, 00.00)        Delay (ms) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+        QoS 1 (Rumah, 00.00)       Jitter (ms) Wilcoxon Bonferroni       WSS-Plaintext < 0.001         Ya
+        QoS 1 (Rumah, 00.00)       Jitter (ms) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+        QoS 1 (Rumah, 00.00)       Jitter (ms) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+        QoS 1 (Rumah, 00.00) Throughput (kbps) Wilcoxon Bonferroni       WSS-Plaintext < 0.001         Ya
+        QoS 1 (Rumah, 00.00) Throughput (kbps) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+        QoS 1 (Rumah, 00.00) Throughput (kbps) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+  QoS 2 (Ruang riset, 14.00)        Delay (ms) Wilcoxon Bonferroni       WSS-Plaintext < 0.001         Ya
+  QoS 2 (Ruang riset, 14.00)        Delay (ms) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+  QoS 2 (Ruang riset, 14.00)        Delay (ms) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+  QoS 2 (Ruang riset, 14.00)       Jitter (ms) Wilcoxon Bonferroni       WSS-Plaintext < 0.001         Ya
+  QoS 2 (Ruang riset, 14.00)       Jitter (ms) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+  QoS 2 (Ruang riset, 14.00)       Jitter (ms) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+  QoS 2 (Ruang riset, 14.00) Throughput (kbps) Wilcoxon Bonferroni       WSS-Plaintext  1.0000      Tidak
+  QoS 2 (Ruang riset, 14.00) Throughput (kbps) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+  QoS 2 (Ruang riset, 14.00) Throughput (kbps) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+ QoS 3 (Perpustakaan, 16.00)        Delay (ms) Wilcoxon Bonferroni       WSS-Plaintext < 0.001         Ya
+ QoS 3 (Perpustakaan, 16.00)        Delay (ms) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+ QoS 3 (Perpustakaan, 16.00)        Delay (ms) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+ QoS 3 (Perpustakaan, 16.00)       Jitter (ms) Wilcoxon Bonferroni       WSS-Plaintext < 0.001         Ya
+ QoS 3 (Perpustakaan, 16.00)       Jitter (ms) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+ QoS 3 (Perpustakaan, 16.00)       Jitter (ms) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+ QoS 3 (Perpustakaan, 16.00) Throughput (kbps) Wilcoxon Bonferroni       WSS-Plaintext < 0.001         Ya
+ QoS 3 (Perpustakaan, 16.00) Throughput (kbps) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+ QoS 3 (Perpustakaan, 16.00) Throughput (kbps) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+   QoS 4 (Poliklinik, 13.00)        Delay (ms) Wilcoxon Bonferroni       WSS-Plaintext < 0.001         Ya
+   QoS 4 (Poliklinik, 13.00)        Delay (ms) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+   QoS 4 (Poliklinik, 13.00)        Delay (ms) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+   QoS 4 (Poliklinik, 13.00)       Jitter (ms) Wilcoxon Bonferroni       WSS-Plaintext  0.9221      Tidak
+   QoS 4 (Poliklinik, 13.00)       Jitter (ms) Wilcoxon Bonferroni WSS+ASCON-Plaintext  0.0288         Ya
+   QoS 4 (Poliklinik, 13.00)       Jitter (ms) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+   QoS 4 (Poliklinik, 13.00) Throughput (kbps) Wilcoxon Bonferroni       WSS-Plaintext < 0.001         Ya
+   QoS 4 (Poliklinik, 13.00) Throughput (kbps) Wilcoxon Bonferroni WSS+ASCON-Plaintext < 0.001         Ya
+   QoS 4 (Poliklinik, 13.00) Throughput (kbps) Wilcoxon Bonferroni       WSS+ASCON-WSS < 0.001         Ya
+
+Semua hasil (CSV + boxplot PNG) tersimpan di:
+ /mnt/attach/project-files/analisis-statistik/output 
