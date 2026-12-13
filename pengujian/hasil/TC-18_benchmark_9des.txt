@@ -1,0 +1,6 @@
+Benchmark ASCON-128 vs AES-128-CBC + HMAC-SHA256 pada ESP32 (9 Desember 2026, 17.20 WIB)
+CPU 240 MHz, plaintext 188 byte (JSON 25 sampel), 1000 iterasi, implementasi perangkat lunak keduanya
+ASCON-128 AEAD          : 133,30 us/paket | paket 220 byte | overhead 32 byte (17,02%)
+AES-128-CBC + HMAC-256  : 667,77 us/paket | paket 240 byte | overhead 52 byte (27,66%), padding 4 byte
+Rasio waktu AES/ASCON   : 5,01x
+TC-18 (<= 1 ms)          : Pass (0,13% dari interval 100 ms)

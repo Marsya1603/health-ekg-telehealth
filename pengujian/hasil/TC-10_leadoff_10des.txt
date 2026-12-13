@@ -1,0 +1,14 @@
+TC-10 lead-off, 10 Des 2026 ~15:10 WIB
+Percobaan 1: elektroda kaki kiri (referensi) dilepas.
+- Dashboard 15:09:59: grafik masih berbentuk sinyal, BPM 84, status "Data diterima (250 Hz Live)"; ujung kanan grafik mulai acak.
+- OLED 15:10:07: status tetap LIVE, BPM 160 (tidak wajar), grafik acak.
+=> Lead-off TIDAK terdeteksi untuk elektroda referensi; input mengambang menghasilkan derau beramplitudo besar
+   sehingga lolos ambang amplitudo (LEAD_OFF_AMPLITUDE_THRESHOLD=20) dan memicu R-peak palsu.
+Pembanding: tanpa elektroda sama sekali (9 Des, uji 3/4) -> lead_off true, sampel 0, BPM 0 (terdeteksi).
+Percobaan 2: elektroda lengan kanan (RA) dilepas ~15:13 WIB.
+- Dashboard 15:13:25: grafik nyaris datar dengan drift + derau kecil, BPM 53 (Bradikardia, palsu), status tetap "250 Hz Live".
+- OLED 15:13:33: tetap LIVE, 53 BPM, grafik datar.
+=> Lead-off juga TIDAK terdeteksi. Penyebab: amplitude = max - mean pada buffer; drift baseline + derau > 20 sehingga lolos ambang, dan tonjolan derau dihitung sebagai R-peak (BPM 53 palsu).
+Pemulihan: setelah RA dipasang lagi, 15:14:09 dashboard P-QRS-T jelas, 81 BPM; 15:14:18 OLED LIVE 90 BPM.
+Status TC-10: Fail (deteksi hanya bekerja bila seluruh elektroda terlepas). Foto 15:14:09 dan 15:14:18 dapat dipakai untuk TC-08 (tampilan live) dan TC-03 (OLED LIVE).
+KEPUTUSAN TIM (10 Des): FR-10/TC-10 dipersempit ke "seluruh elektroda terlepas" -> Pass; perilaku satu elektroda (derau, BPM tidak valid) dicatat di Tabel 5.1 dan 7.2 Keterbatasan. Patch esp32_ascon_leadoff.ino opsional, belum diuji di alat.

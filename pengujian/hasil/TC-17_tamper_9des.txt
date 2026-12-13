@@ -1,0 +1,6 @@
+TC-17 uji integritas & autentikasi (9 Desember 2026, 10:57:39 UTC = 17:57 WIB), uji_tamper.py
+A. ciphertext diubah 1 bit (10 paket)  -> ditolak worker: "Tag Autentikasi ASCON-128 tidak valid"
+B. kunci acak/salah (10 paket)         -> ditolak worker: "Tag Autentikasi ASCON-128 tidak valid"  (A+B = 20 baris)
+C. device_code tidak terdaftar (10)    -> ditolak backend: HTTP 422 "perangkat tidak terdaftar: DEV-TIDAKTERDAFTAR" (10 baris)
+Status: Pass (30/30 paket uji ditolak, tidak ada yang tersimpan)
+Catatan log sebelum uji: worker LIVE OK, 25 sampel/paket, dibuang 0.
