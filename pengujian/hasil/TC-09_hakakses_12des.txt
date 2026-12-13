@@ -1,0 +1,4 @@
+TC-09 hak akses, 12 Des 2026 (~15.36 WIB). 6 screenshot halaman 403 "Akses Ditolak":
+/patient/dashboard x2, /admin/dashboard x2, /doctor/dashboard x2 (matriks 3 peran x 2 dashboard peran lain).
+Belum: logout -> redirect login (opsional). Status: Pass.
+Logout -> /admin/dashboard dialihkan ke /login (screenshot 12 Des). Pass penuh 7/7.

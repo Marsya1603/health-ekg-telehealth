@@ -1,0 +1,12 @@
+uji_broker.py, 9 Des 2026 11:03:06–11:06:06 UTC (18:03–18:06 WIB), 180 s, tanpa elektroda (lead_off, sampel 0)
+Pesan diterima: 1801
+TC-04: 10.00 paket/s; sampel/paket min 24 maks 26 modus 25; 5 field lengkap di 1801/1801 -> Pass
+TC-01: 249.4 sampel/s (selisih -0.24%, batas ±2%); ADC di luar 0–1023 / non-integer: 0 -> Pass
+TC-05/16: broker hanya melihat {nonce, ciphertext} heksadesimal 1801/1801; nonce unik 1801/1801 -> Pass
+TC-15: plaintext 134–189 B; overhead selalu 32 B; tag tidak valid 0 -> Pass
+TC-20: tidak ada field identitas pribadi -> Pass
+TC-07: total sampel dikirim 44894 -> menunggu COUNT(*) MySQL
+TC-07 (MySQL, created_at WIB): COUNT ekg_samples 18:03:06–18:06:11 = 46439
+  Jendela DB 186 s (termasuk +5 s buffer & detik ke-11 penuh) vs jendela broker 180 s.
+  Laju di DB 46439/186 = 249.7 sampel/s ~ laju broker 249.4 sampel/s -> tidak ada sampel hilang. Pass
+  Catatan: created_at disimpan dalam WIB (UTC+7).

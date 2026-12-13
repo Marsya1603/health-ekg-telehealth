@@ -1,0 +1,4 @@
+TC-19 reconnect (9 Des 2026 ~18:40 WIB, hotspot HP dimatikan ±30 s lalu dinyalakan)
+Percobaan 1: pulih 8,80 s (hotspot ON -> log worker LIVE OK lagi), tanpa reset manual.
+Log setelah pulih: antrean sempat naik ke 16, POST 1599 ms, lalu normal (antrean 4-5, POST ~400 ms), dibuang 0.
+Percobaan 2: 9 s; Percobaan 3: 16 s. Rata-rata 11,3 s (rentang 8,8–16 s). Seluruhnya pulih otomatis tanpa reset. Pass
